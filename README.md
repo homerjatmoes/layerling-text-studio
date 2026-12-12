@@ -9,6 +9,9 @@ A small self-hosted web app that opens a **Layerling design (`.lyl`)** and lets 
 - recolor every part, using a color picker, a hex code (`#22C55E`) or RGB values (`34 197 94`);
 - recolor all parts that share a color at once (the "Colors in use" chips);
 - export a multi-color **3MF** that OrcaSlicer, Bambu Studio and PrusaSlicer open with one filament slot per color.
+  The file is named after the uploaded file plus every line of text, e.g.
+  `Kids name tags - Christopher.3mf` (shown under the design's name before you export; at most 150 characters,
+  symbols such as `/ & # !` left out). The same name is written as the 3MF's title.
 
 A 3D preview updates as you type.
 

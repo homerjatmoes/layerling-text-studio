@@ -489,8 +489,18 @@ function schedule(colorOnly = false) {
   state.timer = setTimeout(refresh, 350);
 }
 
+async function updateExportName() {
+  if (!state.design) return;
+  try {
+    const data = await api(`/api/designs/${state.design.id}/export-name`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(payload()) });
+    $("exportBtn").title = `Saves as: ${data.name}`;
+    $("exportName").textContent = data.name;
+  } catch { /* the name is only a hint */ }
+}
+
 async function refresh() {
   if (!state.design) return;
+  updateExportName();
   state.previewAbort?.abort();
   const abort = new AbortController();
   state.previewAbort = abort;
@@ -517,7 +527,7 @@ $("exportBtn").addEventListener("click", async () => {
     });
     if (!res.ok) { const data = await res.json().catch(() => ({})); throw new Error(data.detail || res.statusText); }
     const blob = await res.blob();
-    const name = (res.headers.get("Content-Disposition") || "").match(/filename="([^"]+)"/)?.[1] || "design.3mf";
+    const name = decodeURIComponent(res.headers.get("X-Export-Name") || "") || "design.3mf";
     const a = document.createElement("a");
     a.href = URL.createObjectURL(blob);
     a.download = name;

@@ -99,3 +99,6 @@ select { background: #1a1d21; color: var(--text); border: 1px solid var(--line);
 .badge.stale { color: #fcd34d; border: 1px solid #5a4214; }
 .badge.new { color: #86efac; border: 1px solid #14532d; }
 @media (max-width: 800px) { .lib-row { grid-template-columns: 24px 56px 1fr; } .lib-actions { grid-column: 1 / -1; justify-content: flex-start; } }
+.file-info { display: flex; flex-direction: column; line-height: 1.25; }
+.export-name { font-size: 11px; color: var(--accent); overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+.export-name:not(:empty)::before { content: "Exports as: "; color: var(--muted); }

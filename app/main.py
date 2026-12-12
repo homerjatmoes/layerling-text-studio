@@ -9,6 +9,7 @@ import re
 import threading
 import time
 import uuid
+from urllib.parse import quote, unquote
 
 import numpy as np
 from fastapi import FastAPI, File, Form, HTTPException, UploadFile
@@ -274,15 +275,49 @@ def preview(design_id: str, edits: Edits):
     }
 
 
+MAX_NAME_LENGTH = 150
+
+
+def _clean_name_part(text: str) -> str:
+    """Letters of any language, digits, spaces and . _ - only (what file systems and the desktop keep intact)."""
+    cleaned = re.sub(r"[^\w .\-]+", " ", text, flags=re.UNICODE).replace("_", " ")
+    return re.sub(r"\s+", " ", cleaned).strip(" .-")
+
+
+def export_name(session: dict, texts: dict) -> str:
+    """The input file's name followed by every line of the design's texts, as they will be exported."""
+    stem = _clean_name_part(os.path.splitext(os.path.basename(session["filename"]))[0]) or "design"
+    lines = []
+    for item in _text_items(session["design"].shapes, session["fonts"]):
+        edit = texts.get(item["id"]) or {}
+        text = edit.get("text") if edit.get("text") is not None else item["text"]
+        for line in str(text).splitlines():
+            part = _clean_name_part(line)
+            if part and part not in lines:
+                lines.append(part)
+    name = " - ".join([stem, *lines])
+    if len(name) > MAX_NAME_LENGTH:
+        name = name[:MAX_NAME_LENGTH].rsplit(" ", 1)[0].rstrip(" -.") or stem
+    return name
+
+
 @app.post("/api/designs/{design_id}/export")
 def export(design_id: str, edits: Edits):
     s = _session(design_id)
     texts, colors = _edits(edits)
     bodies, _notes, _skipped = build(s["design"].shapes, s["fonts"], texts, colors, edits.keepSize)
+    name = export_name(s, texts)
     try:
-        data = write_3mf(bodies, title=s["design"].name)
+        data = write_3mf(bodies, title=name)
     except ValueError as exc:
         raise HTTPException(400, str(exc)) from exc
-    base = edits.filename or os.path.splitext(s["filename"])[0]
-    base = re.sub(r"[^\w\- .]+", "_", base).strip() or "design"
-    return Response(data, media_type="model/3mf", headers={"Content-Disposition": f'attachment; filename="{base}.3mf"'})
+    ascii_name = name.encode("ascii", "ignore").decode() or "design"
+    disposition = f'attachment; filename="{ascii_name}.3mf"; filename*=UTF-8\'\'{quote(name + ".3mf")}'
+    return Response(data, media_type="model/3mf", headers={"Content-Disposition": disposition, "X-Export-Name": quote(name + ".3mf")})
+
+
+@app.post("/api/designs/{design_id}/export-name")
+def export_name_preview(design_id: str, edits: Edits):
+    s = _session(design_id)
+    texts, _ = _edits(edits)
+    return {"name": export_name(s, texts) + ".3mf"}
