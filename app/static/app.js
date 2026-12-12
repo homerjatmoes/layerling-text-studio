@@ -519,11 +519,44 @@ async function refresh() {
   }
 }
 
-$("exportBtn").addEventListener("click", async () => {
+// ---------------------------------------------------------------- export dialog
+const NAME_OK = /^[\p{L}\p{N} .-]*$/u;
+let suggestedName = "";
+
+function checkExportName() {
+  const value = $("exportFile").value;
+  const bad = !NAME_OK.test(value);
+  const empty = !value.trim();
+  $("exportHint").classList.toggle("warn", bad || empty);
+  $("exportHint").textContent = empty
+    ? "Empty: the suggested name will be used."
+    : bad
+      ? "Characters other than letters, numbers, spaces, dots and dashes will be left out."
+      : "Letters, numbers, spaces, dots and dashes. Other characters are left out.";
+}
+
+async function openExportDialog() {
+  if (!state.design) return;
+  suggestedName = "";
+  try {
+    const data = await api(`/api/designs/${state.design.id}/export-name`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(payload()) });
+    suggestedName = data.name.replace(/\.3mf$/i, "");
+  } catch { /* keep an empty suggestion */ }
+  $("exportFile").value = suggestedName;
+  checkExportName();
+  $("exportDialog").hidden = false;
+  $("exportFile").focus();
+  $("exportFile").select();
+}
+
+function closeExportDialog() { $("exportDialog").hidden = true; }
+
+async function doExport(filename) {
+  closeExportDialog();
   status("Building 3MF…", "busy");
   try {
     const res = await fetch(`/api/designs/${state.design.id}/export`, {
-      method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(payload()),
+      method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ ...payload(), filename }),
     });
     if (!res.ok) { const data = await res.json().catch(() => ({})); throw new Error(data.detail || res.statusText); }
     const blob = await res.blob();
@@ -533,11 +566,19 @@ $("exportBtn").addEventListener("click", async () => {
     a.download = name;
     a.click();
     setTimeout(() => URL.revokeObjectURL(a.href), 4000);
-    status("3MF downloaded");
+    status(`Saved ${name}`);
   } catch (err) {
     status(err.message, "error");
   }
-});
+}
+
+$("exportBtn").addEventListener("click", openExportDialog);
+$("exportFile").addEventListener("input", checkExportName);
+$("exportReset").addEventListener("click", () => { $("exportFile").value = suggestedName; checkExportName(); $("exportFile").focus(); });
+$("exportCancel").addEventListener("click", closeExportDialog);
+$("exportForm").addEventListener("submit", (e) => { e.preventDefault(); doExport($("exportFile").value.trim()); });
+$("exportDialog").addEventListener("click", (e) => { if (e.target === $("exportDialog")) closeExportDialog(); });
+document.addEventListener("keydown", (e) => { if (e.key === "Escape" && !$("exportDialog").hidden) closeExportDialog(); });
 
 $("keepSize").addEventListener("change", () => schedule());
 $("fileInput").addEventListener("change", (e) => { if (e.target.files[0]) load(e.target.files[0]); e.target.value = ""; });

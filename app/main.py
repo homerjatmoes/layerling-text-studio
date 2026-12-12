@@ -46,7 +46,7 @@ class Edits(BaseModel):
     texts: dict[str, TextEdit] = {}
     colors: dict[str, str] = {}
     keepSize: bool = True
-    filename: str | None = None
+    filename: str | None = Field(default=None, max_length=300)
 
 
 def _session(design_id: str) -> dict:
@@ -306,7 +306,9 @@ def export(design_id: str, edits: Edits):
     s = _session(design_id)
     texts, colors = _edits(edits)
     bodies, _notes, _skipped = build(s["design"].shapes, s["fonts"], texts, colors, edits.keepSize)
-    name = export_name(s, texts)
+    chosen = re.sub(r"\.3mf$", "", (edits.filename or "").strip(), flags=re.IGNORECASE)
+    name = _clean_name_part(chosen)[:MAX_NAME_LENGTH].rstrip(" -.") if chosen else ""
+    name = name or export_name(s, texts)
     try:
         data = write_3mf(bodies, title=name)
     except ValueError as exc:

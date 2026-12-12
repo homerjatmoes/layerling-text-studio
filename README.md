@@ -11,7 +11,8 @@ A small self-hosted web app that opens a **Layerling design (`.lyl`)** and lets 
 - export a multi-color **3MF** that OrcaSlicer, Bambu Studio and PrusaSlicer open with one filament slot per color.
   The file is named after the uploaded file plus every line of text, e.g.
   `Kids name tags - Christopher.3mf` (shown under the design's name before you export; at most 150 characters,
-  symbols such as `/ & # !` left out). The same name is written as the 3MF's title.
+  symbols such as `/ & # !` left out). Export opens a dialog with this name filled in, so you can change it
+  before saving; the name you choose is also written as the 3MF's title.
 
 A 3D preview updates as you type.
 

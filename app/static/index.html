@@ -95,6 +95,24 @@
   </div>
 </div>
 
+<div id="exportDialog" class="modal" hidden>
+  <form class="modal-card" id="exportForm" method="dialog">
+    <h2>Export 3MF</h2>
+    <label class="field-label" for="exportFile">File name</label>
+    <div class="name-row">
+      <input type="text" id="exportFile" maxlength="150" spellcheck="false" autocomplete="off">
+      <span class="ext">.3mf</span>
+    </div>
+    <div class="muted small" id="exportHint">Letters, numbers, spaces, dots and dashes. Other characters are left out.</div>
+    <div class="modal-actions">
+      <button type="button" class="btn ghost" id="exportReset" title="Back to the suggested name">Use suggested name</button>
+      <span class="spacer"></span>
+      <button type="button" class="btn ghost" id="exportCancel">Cancel</button>
+      <button type="submit" class="btn primary" id="exportGo">Export</button>
+    </div>
+  </form>
+</div>
+
 <template id="colorTpl">
   <div class="color-ctl">
     <input type="color" class="swatch">
