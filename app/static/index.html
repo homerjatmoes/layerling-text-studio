@@ -1,0 +1,107 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Layerling Text Studio</title>
+<link rel="stylesheet" href="/static/style.css">
+<script type="importmap">
+{ "imports": {
+  "three": "/static/vendor/three.module.min.js"
+} }
+</script>
+</head>
+<body>
+<header>
+  <div class="brand"><span class="logo">▦</span> Layerling Text Studio</div>
+  <div class="file-info" id="fileInfo">No design loaded</div>
+  <button class="btn ghost" id="libraryBtn">Library</button>
+  <label class="btn ghost" for="fileInput">Upload .lyl…</label>
+  <input type="file" id="fileInput" accept=".lyl,.skf" hidden>
+  <input type="file" id="replaceInput" accept=".lyl,.skf" hidden>
+  <button class="btn primary" id="exportBtn" disabled>Export 3MF</button>
+</header>
+
+<main>
+  <aside id="panel">
+    <section id="dropHint" class="drop">
+      <h2>Open a Layerling design</h2>
+      <p>Pick one from the <b>Library</b>, or drop a <b>.lyl</b> file here to save it in the library and open it.</p>
+      <p class="muted">STL / 3MF / STEP exports no longer contain editable text, so they can't be used.</p>
+    </section>
+
+    <section id="textsSection" hidden>
+      <div class="section-head">
+        <h3>Text</h3>
+        <label class="toggle" title="On: the letters keep their size and the part grows or shrinks with the words. Off: the new words are squeezed into the old box, like Layerling does.">
+          <input type="checkbox" id="keepSize" checked> Keep letter size
+        </label>
+      </div>
+      <div id="texts"></div>
+    </section>
+
+    <section id="paletteSection" hidden>
+      <div class="section-head"><h3>Colors in use</h3><span class="muted small">pick one to recolor every part that uses it</span></div>
+      <div id="palette" class="palette"></div>
+    </section>
+
+    <section id="bodiesSection" hidden>
+      <div class="section-head"><h3>Parts</h3><span class="muted small" id="bodyCount"></span></div>
+      <div id="bodies"></div>
+    </section>
+
+    <section id="notesSection" hidden>
+      <h3>Notes</h3>
+      <ul id="notes"></ul>
+    </section>
+  </aside>
+
+  <div id="viewWrap">
+    <div id="view"></div>
+    <div id="status" class="status"></div>
+    <div class="view-hint muted small">Drag to orbit · right-drag to pan · scroll to zoom</div>
+  </div>
+</main>
+
+<div id="library" class="library" hidden>
+  <div class="lib-card">
+    <div class="lib-head">
+      <h2>Design library</h2>
+      <span class="muted small" id="libUsage"></span>
+      <span class="spacer"></span>
+      <label class="btn primary" for="libUpload">Upload .lyl files…</label>
+      <input type="file" id="libUpload" accept=".lyl,.skf" multiple hidden>
+      <button class="btn ghost" id="libClose" aria-label="Close">✕</button>
+    </div>
+    <div class="lib-tools">
+      <input type="search" id="libSearch" placeholder="Search by name, file or note">
+      <select id="libSort">
+        <option value="used">Recently used</option>
+        <option value="stale">Longest unused first</option>
+        <option value="name">Name</option>
+        <option value="uploaded">Newest upload</option>
+        <option value="size">Largest</option>
+      </select>
+      <label class="toggle"><input type="checkbox" id="libSelectAll"> Select all</label>
+      <button class="btn danger" id="libDeleteSel" disabled>Delete selected</button>
+    </div>
+    <div id="libList" class="lib-list"></div>
+    <div id="libEmpty" class="muted lib-empty" hidden>No designs yet. Upload a .lyl file to start your library.</div>
+  </div>
+</div>
+
+<template id="colorTpl">
+  <div class="color-ctl">
+    <input type="color" class="swatch">
+    <input type="text" class="hex" maxlength="7" spellcheck="false" aria-label="Hex">
+    <span class="rgb">
+      <input type="number" min="0" max="255" class="r" aria-label="Red">
+      <input type="number" min="0" max="255" class="g" aria-label="Green">
+      <input type="number" min="0" max="255" class="b" aria-label="Blue">
+    </span>
+  </div>
+</template>
+
+<script type="module" src="/static/app.js"></script>
+</body>
+</html>

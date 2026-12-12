@@ -1,0 +1,4 @@
+tests/
+**/__pycache__
+*.3mf
+*.lyl

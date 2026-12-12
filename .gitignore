@@ -1,0 +1,6 @@
+__pycache__/
+*.pyc
+data/
+*.3mf
+*.lyl
+.venv/

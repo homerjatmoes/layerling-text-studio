@@ -1,0 +1,16 @@
+services:
+  layerling-text-studio:
+    build: .
+    image: layerling-text-studio:latest
+    container_name: layerling-text-studio
+    ports:
+      - "8080:8080"
+    environment:
+      - MAX_UPLOAD_MB=200
+      - SESSION_TTL_HOURS=12
+    volumes:
+      - studio-data:/data   # the design library (.lyl files + library.db)
+    restart: unless-stopped
+
+volumes:
+  studio-data:
