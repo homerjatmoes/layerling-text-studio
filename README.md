@@ -42,7 +42,7 @@ key ring hole and color), and that's what this app rebuilds.
 
 ## Run it
 
-**Unraid:** see [docs/UNRAID.md](docs/UNRAID.md) (own IP on `br0`, image built by GitHub Actions, updates from the Docker tab).
+**Unraid:** see [docs/UNRAID.md](docs/UNRAID.md) — a Compose Manager Plus stack ([`unraid/compose.yaml`](unraid/compose.yaml)) with its own IP on `br0`, the image built by GitHub Actions, updates via *Check Updates → Update Stack*.
 
 **Prebuilt image:** `ghcr.io/homerjatmoes/layerling-text-studio:latest`, rebuilt on every push to `main`.
 

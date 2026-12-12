@@ -1,0 +1,24 @@
+# Layerling Text Studio - stack for Unraid's Compose Manager Plus
+# Own IP on the br0 custom network; image built by GitHub Actions from this repository.
+services:
+  layerling-text-studio:
+    image: ghcr.io/homerjatmoes/layerling-text-studio:latest
+    container_name: layerling-text-studio
+    restart: unless-stopped
+    environment:
+      - PUID=99            # nobody
+      - PGID=100           # users
+      - MAX_UPLOAD_MB=200
+      - SESSION_TTL_HOURS=12
+    volumes:
+      - /mnt/user/appdata/layerling-text-studio:/data
+    networks:
+      br0:
+        ipv4_address: 192.168.2.58
+    labels:
+      net.unraid.docker.icon: "https://raw.githubusercontent.com/homerjatmoes/layerling-text-studio/main/app/static/icon.png"
+      net.unraid.docker.webui: "http://192.168.2.58:8080/"
+
+networks:
+  br0:
+    external: true   # Unraid's custom network; run `docker network ls` if yours is named eth0 or bond0 instead
