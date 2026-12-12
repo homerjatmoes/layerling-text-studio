@@ -8,6 +8,8 @@ services:
     environment:
       - MAX_UPLOAD_MB=200
       - SESSION_TTL_HOURS=12
+      - PUID=10001
+      - PGID=10001
     volumes:
       - studio-data:/data   # the design library (.lyl files + library.db)
     restart: unless-stopped

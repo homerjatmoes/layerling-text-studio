@@ -30,8 +30,8 @@ Every `.lyl` you upload is kept in a library on the server, so you can come back
 The library lives in `/data` inside the container (the `studio-data` volume in `docker-compose.yml`):
 `/data/designs/*.lyl` plus `/data/library.db`. Back it up with
 `docker run --rm -v layerling-text-studio_studio-data:/data -v "$PWD":/backup alpine tar czf /backup/studio-data.tgz -C /data .`
-To use a folder on the host instead of a named volume, map e.g. `./data:/data` and run `sudo chown -R 10001 ./data`
-first (the app runs as user 10001).
+To use a folder on the host instead of a named volume, map e.g. `./data:/data`; the container sets its ownership to
+`PUID:PGID` at start-up.
 
 ## Which Layerling file to use
 
@@ -41,6 +41,12 @@ so the words can't be changed. The `.lyl` keeps every text as text (its words, f
 key ring hole and color), and that's what this app rebuilds.
 
 ## Run it
+
+**Unraid:** see [docs/UNRAID.md](docs/UNRAID.md) (own IP on `br0`, image built by GitHub Actions, updates from the Docker tab).
+
+**Prebuilt image:** `ghcr.io/homerjatmoes/layerling-text-studio:latest`, rebuilt on every push to `main`.
+
+**Build it yourself:**
 
 ```bash
 docker compose up -d --build
@@ -54,7 +60,8 @@ docker build -t layerling-text-studio .
 docker run -d -p 8080:8080 --name layerling-text-studio layerling-text-studio
 ```
 
-Settings (environment variables): `PORT` (8080), `DATA_DIR` (/data), `MAX_UPLOAD_MB` (200), `SESSION_TTL_HOURS` (12), `MAX_SESSIONS` (20).
+Settings (environment variables): `PORT` (8080), `DATA_DIR` (/data), `PUID`/`PGID` (user the app runs as, 10001;
+use 99/100 on Unraid), `MAX_UPLOAD_MB` (200), `SESSION_TTL_HOURS` (12), `MAX_SESSIONS` (20).
 Only the design library is written to disk; your edits and exports are not stored.
 The image needs no internet access at runtime: three.js and the fonts are bundled.
 
@@ -94,7 +101,10 @@ app/lyl.py         .lyl reader (ZIP + project.json, baked meshes)
 app/typeface.py    three.js typeface fonts, laid out like Layerling (spacing, kerning, lines)
 app/geometry.py    text outlines, fill modes, key rings, primitives, groups (manifold3d)
 app/threemf.py     3MF writer (core basematerials + Materials-extension color groups)
-app/static/        web UI (vanilla JS + three.js)
+app/static/        web UI (vanilla JS + three.js), icons
+entrypoint.sh      fixes /data ownership, then runs the app as PUID:PGID
+unraid/            Unraid container template
+.github/workflows/ builds and publishes the image to ghcr.io
 app/fonts/         the typeface files Layerling uses (licenses alongside)
 tests/make_sample_lyl.py   writes a synthetic .lyl for testing
 ```

@@ -1,0 +1,29 @@
+<?xml version="1.0"?>
+<Container version="2">
+  <Name>layerling-text-studio</Name>
+  <Repository>ghcr.io/homerjatmoes/layerling-text-studio:latest</Repository>
+  <Registry>https://github.com/homerjatmoes/layerling-text-studio/pkgs/container/layerling-text-studio</Registry>
+  <Network>br0</Network>
+  <MyIP>192.168.2.58</MyIP>
+  <Shell>sh</Shell>
+  <Privileged>false</Privileged>
+  <Support>https://github.com/homerjatmoes/layerling-text-studio/issues</Support>
+  <Project>https://github.com/homerjatmoes/layerling-text-studio</Project>
+  <Overview>Edit the text, back text, fonts and colors of Layerling (.lyl) designs and export a multicolor 3MF for OrcaSlicer, Bambu Studio or PrusaSlicer. Keeps a library of your designs.</Overview>
+  <Category>Tools: Productivity:</Category>
+  <WebUI>http://[IP]:[PORT:8080]/</WebUI>
+  <TemplateURL>https://raw.githubusercontent.com/homerjatmoes/layerling-text-studio/main/unraid/layerling-text-studio.xml</TemplateURL>
+  <Icon>https://raw.githubusercontent.com/homerjatmoes/layerling-text-studio/main/app/static/icon.png</Icon>
+  <ExtraParams>--restart unless-stopped</ExtraParams>
+  <PostArgs/>
+  <CPUset/>
+  <DonateText/>
+  <DonateLink/>
+  <Requires/>
+  <Config Name="WebUI port" Target="8080" Default="8080" Mode="tcp" Description="Port the app listens on inside the container. On br0 the app is reached directly at its own IP on this port." Type="Port" Display="always" Required="true" Mask="false">8080</Config>
+  <Config Name="Design library" Target="/data" Default="/mnt/user/appdata/layerling-text-studio" Mode="rw" Description="Where uploaded .lyl designs and the library index are stored." Type="Path" Display="always" Required="true" Mask="false">/mnt/user/appdata/layerling-text-studio</Config>
+  <Config Name="PUID" Target="PUID" Default="99" Mode="" Description="User the app runs as (99 = nobody)." Type="Variable" Display="advanced" Required="true" Mask="false">99</Config>
+  <Config Name="PGID" Target="PGID" Default="100" Mode="" Description="Group the app runs as (100 = users)." Type="Variable" Display="advanced" Required="true" Mask="false">100</Config>
+  <Config Name="Max upload (MB)" Target="MAX_UPLOAD_MB" Default="200" Mode="" Description="Largest .lyl file accepted." Type="Variable" Display="advanced" Required="false" Mask="false">200</Config>
+  <Config Name="Session hours" Target="SESSION_TTL_HOURS" Default="12" Mode="" Description="How long an opened design stays loaded in memory." Type="Variable" Display="advanced" Required="false" Mask="false">12</Config>
+</Container>

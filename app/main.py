@@ -120,6 +120,11 @@ def index():
     return FileResponse(os.path.join(STATIC, "index.html"))
 
 
+@app.get("/favicon.ico", include_in_schema=False)
+def favicon():
+    return FileResponse(os.path.join(STATIC, "favicon.ico"), media_type="image/x-icon")
+
+
 @app.get("/healthz")
 def health():
     return {"ok": True}
