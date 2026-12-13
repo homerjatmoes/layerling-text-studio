@@ -981,7 +981,8 @@ class Builder:
                 local = mesh_local(s)
                 soup = local.transformed(parent @ placement(s)) if local else None
                 if soup is None:
-                    self.skipped.append(f"{s.get('name')} (mesh without data)")
+                    src = s.get("_meshSource")
+                    self.skipped.append(f"{s.get('name')} (its imported {src} file could not be read)" if src else f"{s.get('name')} (mesh without data)")
             else:
                 mf = self.solid(s, parent)
                 soup = Soup.from_manifold(mf) if mf is not None else None

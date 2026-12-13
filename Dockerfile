@@ -12,6 +12,11 @@ ENV PYTHONDONTWRITEBYTECODE=1 \
     PUID=10001 \
     PGID=10001
 
+# OpenCascade (cadquery-ocp, for STEP parts) links against these X11/OpenGL libraries even when nothing is drawn.
+RUN apt-get update \
+ && apt-get install -y --no-install-recommends libgl1 libx11-6 libxrender1 libxext6 \
+ && rm -rf /var/lib/apt/lists/*
+
 WORKDIR /app
 COPY requirements.txt .
 RUN pip install --no-cache-dir -r requirements.txt

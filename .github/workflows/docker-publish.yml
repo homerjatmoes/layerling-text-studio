@@ -39,6 +39,20 @@ jobs:
             type=sha,format=short
             type=semver,pattern={{version}}
 
+      - name: Build for a test run
+        uses: docker/build-push-action@v6
+        with:
+          context: .
+          platforms: linux/amd64
+          load: true
+          tags: layerling-text-studio:test
+          cache-from: type=gha
+          cache-to: type=gha,mode=max
+
+      - name: Smoke test (STEP reading, fixtures, 3MF)
+        run: |
+          docker run --rm --entrypoint python -v "$PWD/tests:/tests:ro" layerling-text-studio:test /tests/smoke.py
+
       - name: Build and push
         uses: docker/build-push-action@v6
         with:

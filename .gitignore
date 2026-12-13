@@ -4,3 +4,4 @@ data/
 *.3mf
 *.lyl
 .venv/
+!tests/fixtures/*.lyl

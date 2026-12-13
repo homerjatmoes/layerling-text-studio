@@ -4,3 +4,4 @@ python-multipart==0.0.32
 manifold3d==4.0.0
 numpy>=2.0,<3
 trimesh==5.2.4
+cadquery-ocp==8.0.1.1.0   # OpenCascade, to read STEP parts (pulls in vtk)

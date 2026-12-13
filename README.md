@@ -93,7 +93,8 @@ layers grow together and the key ring tab follows. Turn it off to squeeze the ne
 Rebuilt from the design's settings: straight and vertical text (spacing, kerning, stretch), the "Wider" /
 outline / inside / centered fill modes, silhouette (no counters), key ring hole and ear (side or free),
 layered name tags (one text box edits every layer), boxes, rounded boxes (vertical corners), cylinders,
-ellipses, cones, tubes, polygons, spheres, half spheres, imported meshes, and groups (Layerling's saved
+ellipses, cones, tubes, polygons, spheres, half spheres, imported meshes (STL, OBJ, 3MF and STEP parts; STEP is
+read with OpenCascade, the same CAD kernel Layerling uses), and groups (Layerling's saved
 mesh is used; a group is rebuilt from its parts when a text inside it changes). Loose holes cut the parts
 they overlap, as in Layerling's export.
 
