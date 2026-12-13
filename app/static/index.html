@@ -45,6 +45,30 @@
       <div id="texts"></div>
     </section>
 
+    <section id="seriesSection" hidden>
+      <div class="section-head">
+        <h3>Numbered copies</h3>
+        <label class="toggle" title="Make many copies with a number counting up, all in one 3MF">
+          <input type="checkbox" id="seriesOn"> Make copies
+        </label>
+      </div>
+      <div id="seriesBody" class="series-body" hidden>
+        <label class="field-label" for="seriesItem">Text to number</label>
+        <select id="seriesItem" class="wide"></select>
+        <div class="field-label">Number to count up</div>
+        <div id="seriesNumbers" class="series-numbers"></div>
+        <div class="series-grid">
+          <label>From<input type="number" id="seriesStart" step="1"></label>
+          <label>To<input type="number" id="seriesEnd" step="1"></label>
+          <label>Step<input type="number" id="seriesStep" min="1" step="1" value="1"></label>
+          <label title="Leading zeros: 2 gives 01, 02 … 10">Digits<input type="number" id="seriesPad" min="0" max="12" step="1"></label>
+          <label title="0 = arrange automatically">Columns<input type="number" id="seriesCols" min="0" max="100" step="1" value="0"></label>
+          <label title="Space between copies on the plate">Gap (mm)<input type="number" id="seriesGap" min="0" max="100" step="0.5" value="5"></label>
+        </div>
+        <div id="seriesSummary" class="series-summary"></div>
+      </div>
+    </section>
+
     <section id="paletteSection" hidden>
       <div class="section-head"><h3>Colors in use</h3><span class="muted small">pick one to recolor every part that uses it</span></div>
       <div id="palette" class="palette"></div>

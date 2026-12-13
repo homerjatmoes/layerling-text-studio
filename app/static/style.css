@@ -114,3 +114,16 @@ select { background: #1a1d21; color: var(--text); border: 1px solid var(--line);
 #exportHint { margin-top: 6px; }
 #exportHint.warn { color: #fcd34d; }
 .modal-actions { display: flex; gap: 8px; margin-top: 18px; align-items: center; }
+select.wide { width: 100%; margin-bottom: 10px; }
+.series-body .field-label { margin-top: 2px; }
+.series-numbers { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 10px; }
+.num-chip { background: var(--field); border: 1px solid var(--line); border-radius: 6px; padding: 5px 9px; font: 14px ui-monospace, monospace; color: var(--muted); cursor: pointer; }
+.num-chip b { color: var(--text); font-weight: 600; }
+.num-chip.active { border-color: var(--accent); }
+.num-chip.active b { color: var(--accent); }
+.series-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+.series-grid label { display: flex; flex-direction: column; gap: 4px; font-size: 12px; color: var(--muted); }
+.series-grid input { background: #1a1d21; color: var(--text); border: 1px solid var(--line); border-radius: 6px; padding: 6px 8px; font: 14px ui-monospace, monospace; width: 100%; }
+.series-summary { margin-top: 10px; font-size: 13px; line-height: 1.45; }
+.series-summary .err { color: var(--danger); }
+.series-summary .big { color: #fcd34d; }

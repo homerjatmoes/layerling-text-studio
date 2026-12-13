@@ -19,6 +19,7 @@ from pydantic import BaseModel, Field
 
 import library
 from geometry import build, normalize_color, walk_texts
+from series import SeriesError, build_series, series_texts, series_values
 from lyl import Design, LylError
 from threemf import write_3mf
 from typeface import FontRegistry
@@ -42,7 +43,20 @@ class TextEdit(BaseModel):
     back: str | None = Field(default=None, max_length=200)
 
 
+class Series(BaseModel):
+    enabled: bool = False
+    item: str | None = None
+    occurrence: int = -1          # which number in the text; -1 = the last one
+    start: int = 1
+    end: int = 10
+    step: int = 1
+    pad: int = 0
+    columns: int = 0              # 0 = about square
+    gap: float = Field(default=5.0, ge=0, le=100)
+
+
 class Edits(BaseModel):
+    series: Series | None = None
     texts: dict[str, TextEdit] = {}
     colors: dict[str, str] = {}
     keepSize: bool = True
@@ -259,19 +273,61 @@ def library_thumbnail(design_id: str):
     return Response(png, media_type="image/png", headers={"Cache-Control": "max-age=300"})
 
 
+PREVIEW_COPIES = int(os.environ.get("PREVIEW_COPIES", "24"))
+
+
+def _series_plan(session: dict, edits: Edits, texts: dict):
+    """(item id, copy texts) when numbered copies are on, else None."""
+    series = edits.series
+    if not series or not series.enabled or not series.item:
+        return None
+    item = next((i for i in _text_items(session["design"].shapes, session["fonts"]) if i["id"] == series.item), None)
+    if item is None:
+        raise HTTPException(400, "The text chosen for numbered copies is not in this design")
+    edit = texts.get(series.item) or {}
+    text = edit.get("text") if edit.get("text") is not None else item["text"]
+    try:
+        values = series_values(series.start, series.end, series.step)
+        occurrence = series.occurrence if series.occurrence >= 0 else 10**6
+        labels = series_texts(text, occurrence, values, series.pad)
+    except SeriesError as exc:
+        raise HTTPException(400, str(exc)) from exc
+    return series.item, labels
+
+
+def _bodies_for(session: dict, edits: Edits, texts: dict, colors: dict, preview: bool = False):
+    plan = _series_plan(session, edits, texts)
+    if plan is None:
+        bodies, notes, skipped = build(session["design"].shapes, session["fonts"], texts, colors, edits.keepSize)
+        return bodies, notes, skipped, None
+    item_id, labels = plan
+    try:
+        bodies, notes, skipped, count, layout = build_series(
+            session["design"].shapes, session["fonts"], texts, colors, edits.keepSize, item_id, labels,
+            edits.series.columns, edits.series.gap, limit=PREVIEW_COPIES if preview else None)
+    except SeriesError as exc:
+        raise HTTPException(400, str(exc)) from exc
+    info = {"count": count, "first": labels[0], "last": labels[-1], "shown": min(count, PREVIEW_COPIES) if preview else count,
+            "width": layout[0], "depth": layout[1], "columns": layout[2], "rows": layout[3]}
+    if preview and count > PREVIEW_COPIES:
+        notes = [f"The preview shows the first {PREVIEW_COPIES} of {count} copies; the export has all of them."] + notes
+    return bodies, notes, skipped, info
+
+
 @app.post("/api/designs/{design_id}/preview")
 def preview(design_id: str, edits: Edits):
     s = _session(design_id)
     texts, colors = _edits(edits)
-    bodies, notes, skipped = build(s["design"].shapes, s["fonts"], texts, colors, edits.keepSize)
+    bodies, notes, skipped, info = _bodies_for(s, edits, texts, colors, preview=True)
     return {
         "bodies": [{
-            "id": b.id, "name": b.name, "color": b.color,
+            "id": b.id.split("#")[0], "name": b.name, "color": b.color,
             "positions": _b64(b.soup.verts, "<f4"),
             "indices": _b64(b.soup.faces, "<u4"),
         } for b in bodies],
         "notes": notes,
         "skipped": skipped,
+        "series": info,
     }
 
 
@@ -284,13 +340,17 @@ def _clean_name_part(text: str) -> str:
     return re.sub(r"\s+", " ", cleaned).strip(" .-")
 
 
-def export_name(session: dict, texts: dict) -> str:
-    """The input file's name followed by every line of the design's texts, as they will be exported."""
+def export_name(session: dict, texts: dict, plan=None) -> str:
+    """The input file's name followed by every line of the design's texts, as they will be exported.
+    With numbered copies, the counted text appears as 'first to last'."""
     stem = _clean_name_part(os.path.splitext(os.path.basename(session["filename"]))[0]) or "design"
     lines = []
     for item in _text_items(session["design"].shapes, session["fonts"]):
         edit = texts.get(item["id"]) or {}
         text = edit.get("text") if edit.get("text") is not None else item["text"]
+        if plan and plan[0] == item["id"]:
+            first, last = plan[1][0].splitlines(), plan[1][-1].splitlines()
+            text = "\n".join(a if a == b else f"{a} to {b}" for a, b in zip(first, last))
         for line in str(text).splitlines():
             part = _clean_name_part(line)
             if part and part not in lines:
@@ -305,10 +365,10 @@ def export_name(session: dict, texts: dict) -> str:
 def export(design_id: str, edits: Edits):
     s = _session(design_id)
     texts, colors = _edits(edits)
-    bodies, _notes, _skipped = build(s["design"].shapes, s["fonts"], texts, colors, edits.keepSize)
+    bodies, _notes, _skipped, _info = _bodies_for(s, edits, texts, colors)
     chosen = re.sub(r"\.3mf$", "", (edits.filename or "").strip(), flags=re.IGNORECASE)
     name = _clean_name_part(chosen)[:MAX_NAME_LENGTH].rstrip(" -.") if chosen else ""
-    name = name or export_name(s, texts)
+    name = name or export_name(s, texts, _series_plan(s, edits, texts))
     try:
         data = write_3mf(bodies, title=name)
     except ValueError as exc:
@@ -322,4 +382,8 @@ def export(design_id: str, edits: Edits):
 def export_name_preview(design_id: str, edits: Edits):
     s = _session(design_id)
     texts, _ = _edits(edits)
-    return {"name": export_name(s, texts) + ".3mf"}
+    try:
+        plan = _series_plan(s, edits, texts)
+    except HTTPException:
+        plan = None
+    return {"name": export_name(s, texts, plan) + ".3mf"}

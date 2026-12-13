@@ -4,7 +4,8 @@ import * as THREE from "three";
 import { OrbitControls } from "/static/vendor/OrbitControls.js";
 
 const $ = (id) => document.getElementById(id);
-const state = { design: null, texts: {}, colors: {}, bodyColors: {}, previewAbort: null, timer: null, fitted: false, activeChip: null };
+const state = { design: null, texts: {}, colors: {}, bodyColors: {}, previewAbort: null, timer: null, fitted: false, activeChip: null,
+  series: { enabled: false, item: null, occurrence: -1, start: 1, end: 10, step: 1, pad: 0, columns: 0, gap: 5 } };
 
 // ---------------------------------------------------------------- colour control
 const HEX = /^#?([0-9a-f]{6})$/i;
@@ -137,7 +138,9 @@ function showDesign(data) {
   $("fileInfo").textContent = `${data.name} — ${data.filename}`;
   $("dropHint").hidden = true;
   $("exportBtn").disabled = false;
+  state.series = { enabled: false, item: null, occurrence: -1, start: 1, end: 10, step: 1, pad: 0, columns: 0, gap: 5 };
   renderTexts();
+  renderSeries(true);
   renderBodies();
   renderPalette();
   showNotes(data.notes, data.skipped);
@@ -407,6 +410,7 @@ function renderTexts() {
     }
     const update = () => {
       state.texts[item.id] = { text: area.value, font: font.value, ...(backArea ? { back: backArea.value } : {}) };
+      if (state.series.item === item.id) renderSeriesNumbers(false);
       if (backArea) backArea.rows = Math.min(6, Math.max(1, backArea.value.split("\n").length));
       area.rows = Math.min(8, Math.max(1, area.value.split("\n").length));
       schedule();
@@ -479,8 +483,119 @@ function renderPalette() {
   }
 }
 
+// ---------------------------------------------------------------- numbered copies
+const escapeHtml = (t) => String(t).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]);
+const currentText = (id) => {
+  const edit = state.texts[id];
+  if (edit && edit.text != null) return edit.text;
+  return state.design.texts.find((t) => t.id === id)?.text ?? "";
+};
+const numbersIn = (text) => [...text.matchAll(/\d+/g)];
+
+function renderSeries(reset) {
+  const items = state.design.texts.filter((t) => !t.curved);
+  $("seriesSection").hidden = items.length === 0;
+  $("seriesOn").checked = state.series.enabled;
+  $("seriesBody").hidden = !state.series.enabled;
+  const select = $("seriesItem");
+  select.innerHTML = "";
+  for (const t of items) select.add(new Option(`${t.name}: ${currentText(t.id).split("\n")[0]}`, t.id));
+  if (reset || !items.some((t) => t.id === state.series.item)) {
+    // default to the first text that has a number in it
+    state.series.item = (items.find((t) => numbersIn(currentText(t.id)).length) || items[0])?.id ?? null;
+  }
+  select.value = state.series.item ?? "";
+  renderSeriesNumbers(true);
+}
+
+function renderSeriesNumbers(resetRange) {
+  const host = $("seriesNumbers");
+  host.innerHTML = "";
+  const text = currentText(state.series.item);
+  const found = numbersIn(text);
+  if (!found.length) {
+    host.innerHTML = `<span class="muted small">No number in "${escapeHtml(text)}". Add one to the text (for example S-1-01).</span>`;
+    return;
+  }
+  let occ = state.series.occurrence < 0 || state.series.occurrence >= found.length ? found.length - 1 : state.series.occurrence;
+  if (state.series.occurrence >= found.length) resetRange = true;
+  state.series.occurrence = occ;
+  found.forEach((m, i) => {
+    const chip = document.createElement("button");
+    chip.type = "button";
+    chip.className = "num-chip" + (i === occ ? " active" : "");
+    chip.innerHTML = escapeHtml(text.slice(0, m.index)).replace(/\n/g, " ") + `<b>${m[0]}</b>` + escapeHtml(text.slice(m.index + m[0].length)).replace(/\n/g, " ");
+    chip.addEventListener("click", () => { state.series.occurrence = i; renderSeriesNumbers(true); schedule(); });
+    host.appendChild(chip);
+  });
+  if (resetRange) {
+    const m = found[occ];
+    const start = parseInt(m[0], 10);
+    Object.assign(state.series, { start, end: start + 9, step: 1, pad: m[0].length });
+  }
+  $("seriesStart").value = state.series.start;
+  $("seriesEnd").value = state.series.end;
+  $("seriesStep").value = state.series.step;
+  $("seriesPad").value = state.series.pad;
+  $("seriesCols").value = state.series.columns;
+  $("seriesGap").value = state.series.gap;
+  showSeriesSummary(null);
+}
+
+function seriesLabel(v) {
+  const text = currentText(state.series.item);
+  const m = numbersIn(text)[state.series.occurrence];
+  if (!m) return text;
+  return text.slice(0, m.index) + (v < 0 ? "-" : "") + String(Math.abs(v)).padStart(state.series.pad, "0") + text.slice(m.index + m[0].length);
+}
+
+function showSeriesSummary(info) {
+  const el = $("seriesSummary");
+  if (!state.series.enabled) { el.innerHTML = ""; return; }
+  const { start, end } = state.series;
+  const step = Math.max(1, Math.abs(state.series.step || 1));
+  const count = Math.floor(Math.abs(end - start) / step) + 1;
+  const dir = end >= start ? 1 : -1;
+  const last = start + dir * step * (count - 1);
+  let html = `<b>${count}</b> cop${count === 1 ? "y" : "ies"}: ${escapeHtml(seriesLabel(start).split("\n")[0])}` +
+    (count > 1 ? ` … ${escapeHtml(seriesLabel(last).split("\n")[0])}` : "");
+  if (count > 200) html += `<br><span class="err">The most is 200 copies.</span>`;
+  if (info) {
+    const big = info.width > 250 || info.depth > 250;
+    html += `<br>Layout <span class="${big ? "big" : ""}">${info.width} × ${info.depth} mm</span> (${info.columns} × ${info.rows})`;
+    if (big) html += `<br><span class="big">Larger than many beds - try more/fewer columns, a smaller gap, or split the range.</span>`;
+  }
+  el.innerHTML = html;
+}
+
+function seriesInput(id, key, parse) {
+  $(id).addEventListener("input", () => {
+    const v = parse($(id).value);
+    if (Number.isFinite(v)) { state.series[key] = v; state.fitted = false; showSeriesSummary(null); schedule(); }
+  });
+}
+seriesInput("seriesStart", "start", (v) => parseInt(v, 10));
+seriesInput("seriesEnd", "end", (v) => parseInt(v, 10));
+seriesInput("seriesStep", "step", (v) => Math.max(1, parseInt(v, 10)));
+seriesInput("seriesPad", "pad", (v) => Math.min(12, Math.max(0, parseInt(v, 10))));
+seriesInput("seriesCols", "columns", (v) => Math.max(0, parseInt(v, 10)));
+seriesInput("seriesGap", "gap", (v) => Math.max(0, parseFloat(v)));
+$("seriesOn").addEventListener("change", () => {
+  state.series.enabled = $("seriesOn").checked;
+  $("seriesBody").hidden = !state.series.enabled;
+  state.fitted = false;   // re-frame the view around the copies
+  showSeriesSummary(null);
+  schedule();
+});
+$("seriesItem").addEventListener("change", () => {
+  state.series.item = $("seriesItem").value;
+  state.series.occurrence = -1;
+  renderSeriesNumbers(true);
+  schedule();
+});
+
 // ---------------------------------------------------------------- preview / export
-const payload = () => ({ texts: state.texts, colors: state.colors, keepSize: $("keepSize").checked });
+const payload = () => ({ texts: state.texts, colors: state.colors, keepSize: $("keepSize").checked, series: state.series });
 
 function schedule(colorOnly = false) {
   clearTimeout(state.timer);
@@ -513,9 +628,13 @@ async function refresh() {
     if (!res.ok) throw new Error(data.detail || res.statusText);
     showBodies(data.bodies);
     showNotes(data.notes, data.skipped);
+    showSeriesSummary(data.series);
     status("");
   } catch (err) {
-    if (err.name !== "AbortError") status(err.message, "error");
+    if (err.name !== "AbortError") {
+      status(err.message, "error");
+      if (state.series.enabled) $("seriesSummary").innerHTML = `<span class="err">${escapeHtml(err.message)}</span>`;
+    }
   }
 }
 

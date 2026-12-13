@@ -16,6 +16,19 @@ A small self-hosted web app that opens a **Layerling design (`.lyl`)** and lets 
 
 A 3D preview updates as you type.
 
+## Numbered copies
+
+Turn on **Make copies** to build the design many times with a number counting up, all in one 3MF:
+
+1. Pick the **text to number** and click the **number to count up** (a text like `S-1-01` offers `1` and `01`).
+2. Set **From**, **To** and **Step**. **Digits** sets the leading zeros (2 gives `01 … 99`); it starts at the
+   number's own width.
+3. The copies are laid out in a grid on the plate. **Columns** = 0 arranges them about as wide as deep; set it to
+   fit your bed. **Gap** is the space between copies. The overall layout size is shown, with a warning above 250 mm.
+
+Up to 200 copies; the preview shows the first 24, the export has all of them. Every part keeps its color, each
+object is named after its copy (`S-1-07 - Layer 2`), and the export name becomes e.g. `Shelf tags - S-1-01 to S-1-20.3mf`.
+
 ## Design library
 
 Every `.lyl` you upload is kept in a library on the server, so you can come back later and make a new 3MF from it.
@@ -101,6 +114,7 @@ print, group it with something in Layerling first: a group is saved as a finishe
 ```
 app/main.py        FastAPI server (library, preview, export)
 app/library.py     design library (files + SQLite index in DATA_DIR)
+app/series.py      numbered copies laid out in a grid
 app/lyl.py         .lyl reader (ZIP + project.json, baked meshes)
 app/typeface.py    three.js typeface fonts, laid out like Layerling (spacing, kerning, lines)
 app/geometry.py    text outlines, fill modes, key rings, primitives, groups (manifold3d)
